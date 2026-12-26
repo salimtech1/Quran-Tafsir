@@ -1,101 +1,129 @@
-# Quran-Tafsir — Al-Bayan
+<div align="center">
 
-**Al-Bayan** is a Quran Tafsir & Islamic Learning Platform built with Next.js and PostgreSQL. Read the entire Noble Quran, study classical Tafsir, explore thematic teachings, and apply Quranic guidance daily.
+# Al-Bayan · Quran-Tafsir
+
+### القرآن الكريم — Read, reflect, and learn
+
+A thoughtful Quran reader and Islamic learning platform with clear source attribution, a calm interface, and tools for regular study.
+
+**[Explore the live website](https://quran-tafsir.sarimu-7620.chatgpt.site)**
+
+The public guest edition uses live Quran and Tafsir sources, and stores reading preferences and bookmarks in your browser. It does not require an account. The full-stack PostgreSQL edition remains in this repository.
+
+[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Sources](#sources--methodology)
+
+</div>
+
+---
 
 ## Features
 
-- **Quran Reader** — All 114 Surahs / 6,236 Ayahs in Uthmani script, with multiple translations (Saheeh International, Pickthall, Yusuf Ali, Muhammad Asad, Hamidullah, Jalandhry, and more).
-- **Tafsir Inspector** — Classical and contemporary Tafsir displayed with clear attribution to author, era, and source compilation.
-- **Topics** — Curated thematic guides linking verses, Tafsir summaries, key lessons, and practical applications.
-- **Daily Lessons** — Short curated lessons for consistent daily study.
-- **Search** — Search across the Quran text, translations, and Tafsir.
-- **Bookmarks & Reading Progress** — Save verses and track your last read position.
-- **User Accounts** — Register / sign in with JWT sessions (bcrypt-hashed passwords), plus profile preferences (language, theme, font size, line spacing, display mode).
-- **About Page** — Methodology, principles, and sources.
+- **Quran reader:** Browse all 114 Surahs, read Uthmani Arabic, and explore translations and transliteration.
+- **Tafsir studio:** Compare commentary from attributed sources.
+- **Thematic study:** Explore curated topics, connected verses, lessons, and reflections.
+- **Daily lessons:** Build a regular study routine with educational prompts.
+- **Search:** Find Surahs, verses and topics by text or verse reference.
+- **Reading preferences:** Adjust theme, font size, line spacing and display mode.
+- **Full-stack edition:** Personal accounts, saved bookmarks, and reading progress backed by PostgreSQL.
 
-## Tech Stack
+## Screenshots
 
-- [Next.js 16](https://nextjs.org/) (App Router) + React 19
-- TypeScript
-- Tailwind CSS 4
-- PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/)
-- `jose` (JWT sessions) and `bcryptjs` (password hashing)
-- `lucide-react` icons
+These are real screenshots from the live public guest edition.
 
-## Getting Started
+[![Al-Bayan home page](docs/screenshots/home.jpg)](https://quran-tafsir.sarimu-7620.chatgpt.site)
 
-### 1. Prerequisites
+| Quran Explorer | Surah reader |
+| :---: | :---: |
+| ![Directory of Quran Surahs](docs/screenshots/quran-directory.jpg) | ![Surah Al-Faatiha Arabic and translation](docs/screenshots/reader.jpg) |
 
-- Node.js 20+
-- A PostgreSQL database
+**Tafsir Studio**
 
-### 2. Install dependencies
+![Tafsir Studio showing Ayat al-Kursi](docs/screenshots/tafsir.jpg)
+
+## Tech stack
+
+| Layer | Technology |
+| :--- | :--- |
+| Frontend | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS 4, Lucide icons |
+| Database | PostgreSQL, Drizzle ORM |
+| Authentication | JWT sessions, bcrypt password hashing |
+| Data sources | AlQuran Cloud API, tafsir_api source compilation |
+
+## Quick start
+
+You can run the full-stack edition locally with **Node.js 22+**, npm and PostgreSQL. The app needs internet access to load Quran editions and tafsir source material.
 
 ```bash
-npm install
+git clone https://github.com/salimtech1/Quran-Tafsir.git
+cd Quran-Tafsir
+npm ci
+cp .env.example .env
 ```
 
-### 3. Configure environment variables
-
-Copy `.env.example` to `.env` and fill in your values:
+Create a PostgreSQL database named `app_db`, or use an existing database. Edit `.env` with its connection string and a unique random authentication secret (`openssl rand -hex 32`). Never commit your real credentials.
 
 ```env
 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/app_db
-AUTH_SECRET=change-me-to-a-long-random-string
+AUTH_SECRET=<your-random-secret>
 ```
 
-### 4. Set up the database schema
+Then initialize and run the app:
 
 ```bash
-npx drizzle-kit push
-```
-
-### 5. Seed the database (Surahs, Ayahs, Topics, Daily Lessons)
-
-The seed script loads the Quran text from Al-Quran Cloud, so an internet connection is required.
-
-```bash
-npx tsx src/db/seed.ts
-```
-
-### 6. Run the development server
-
-```bash
+npm run db:push
+npm run db:seed
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). For PostgreSQL connection details and schema migrations, consult the [Drizzle documentation](https://orm.drizzle.team/).
 
-## Available Scripts
+### Public guest edition
 
-| Command | Description |
+To run or build the same guest edition as the public deployment:
+
+```bash
+cd demo
+npm ci
+npm run dev
+# or: npm run build
+```
+
+Deploy the generated `demo/dist/` directory to a static host. This edition uses React/Vite, hash navigation and local browser storage; it does not support cloud accounts or cross-device sync. See [demo/README.md](demo/README.md).
+
+### Scripts
+
+| Command | Action |
 | --- | --- |
-| `npm run dev` | Start the development server |
+| `npm run dev` | Start development server |
 | `npm run build` | Build for production |
-| `npm run start` | Start the production server |
+| `npm run start` | Start production server |
+| `npm run typecheck` | Check TypeScript |
 | `npm run lint` | Run ESLint |
-| `npm run typecheck` | Run TypeScript type checking |
+| `npm run db:push` | Initialize or update the database schema |
+| `npm run db:seed` | Import Quran passages and curated educational content |
 
-## Project Structure
+### Project structure
 
-```
+```text
 src/
-├── app/                 # App Router pages & API routes
-│   ├── about/           # Methodology & sources
-│   ├── api/             # REST API (auth, surahs, tafsir, topics, search, bookmarks, progress, daily-lessons, health)
-│   ├── auth/            # Sign in / register
-│   ├── bookmarks/       # Saved verses
-│   ├── daily-lessons/   # Daily lessons
-│   ├── profile/         # User profile & preferences
-│   ├── quran/           # Surah directory & reader
-│   ├── search/          # Search
-│   ├── tafsir/          # Tafsir browser
-│   └── topics/          # Thematic guides
-├── components/          # UI components
-├── db/                  # Drizzle schema, client & seed script
-└── lib/                 # Auth helpers, Quran metadata & curated content
+├── app/            # Next.js pages and API routes
+├── components/     # Reader, Tafsir Studio and learning UI
+├── db/             # PostgreSQL schema, client and seed logic
+└── lib/            # Quran metadata, curated content and authentication
+scripts/            # Setup and database commands
+demo/               # Reproducible public guest edition
+docs/screenshots/   # Actual app screenshots
 ```
 
-## Attribution
+## Sources & methodology
 
-Quranic text is sourced from the verified Uthmani script dataset via [Al-Quran Cloud](https://alquran.cloud/). Classical and contemporary Tafsir are displayed verbatim from established editions with attribution to their authors and sources.
+Quran text and translated editions are fetched through [AlQuran Cloud](https://alquran.cloud/). Tafsir texts are fetched from the [tafsir_api compilation](https://github.com/spa5k/tafsir_api); the application identifies their respective authors and source editions. External translations and commentary retain their own rights and terms.
+
+The thematic guides and daily reflections are educational summaries, not primary Tafsir texts or religious rulings. Refer to qualified scholars and original sources for questions that require authoritative interpretation.
+
+The full-stack application is intended for local development; review production security, hosting, database backups, abuse protection and content rights before launching public account registration. Do not publish secrets or private user data.
+
+---
+
+Made for accessible, respectful Quran study.

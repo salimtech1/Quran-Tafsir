@@ -8,11 +8,10 @@ import { eq } from "drizzle-orm";
 const SESSION_COOKIE = "albayan_session";
 
 function getSecretKey(): Uint8Array {
-  const secret =
-    process.env.AUTH_SECRET ||
-    process.env.JWT_SECRET ||
-    process.env.DATABASE_URL ||
-    "al-bayan-tafsir-secret-fallback";
+  const secret = process.env.AUTH_SECRET || process.env.JWT_SECRET;
+  if (!secret || new TextEncoder().encode(secret).byteLength < 32) {
+    throw new Error("AUTH_SECRET must contain at least 32 bytes of random secret material");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -53,6 +52,7 @@ export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,

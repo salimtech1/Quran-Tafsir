@@ -1,0 +1,2 @@
+import React from 'react';import {navigate} from './navigation';
+export default function Link({href,onClick,children,...props}:React.AnchorHTMLAttributes<HTMLAnchorElement> & {href:string}){return <a {...props} href={href.startsWith('/')?'#'+href:href} onClick={e=>{onClick?.(e);if(href.startsWith('/')&&!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();navigate(href)}}}>{children}</a>}
