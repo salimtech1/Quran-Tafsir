@@ -6,9 +6,9 @@
 
 A thoughtful Quran reader and Islamic learning platform with clear source attribution, a calm interface, and tools for regular study.
 
-**[Explore the live website](https://quran-tafsir.sarimu-7620.chatgpt.site)**
+**[Explore the live website](https://salimtech1.github.io/Quran-Tafsir/)** · [Alternate ChatGPT Sites deployment](https://quran-tafsir.sarimu-7620.chatgpt.site)
 
-The public guest edition uses live Quran and Tafsir sources, and stores reading preferences and bookmarks in your browser. It does not require an account. The full-stack PostgreSQL edition remains in this repository.
+The public guest edition uses live Quran and Tafsir sources, and stores reading preferences and bookmarks in your browser. It does not require an account. The full-stack PostgreSQL edition remains in this repository. GitHub Pages hosts the guest edition independently of ChatGPT subscriptions. Local bookmarks and preferences are specific to each website address, and do not automatically move between hosts.
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Sources](#sources--methodology)
 
@@ -30,7 +30,7 @@ The public guest edition uses live Quran and Tafsir sources, and stores reading 
 
 These are real screenshots from the live public guest edition.
 
-[![Al-Bayan home page](docs/screenshots/home.jpg)](https://quran-tafsir.sarimu-7620.chatgpt.site)
+[![Al-Bayan home page](docs/screenshots/home.jpg)](https://salimtech1.github.io/Quran-Tafsir/)
 
 | Quran Explorer | Surah reader |
 | :---: | :---: |
@@ -89,7 +89,7 @@ npm run dev
 # or: npm run build
 ```
 
-Deploy the generated `demo/dist/` directory to a static host. This edition uses React/Vite, hash navigation and local browser storage; it does not support cloud accounts or cross-device sync. See [demo/README.md](demo/README.md).
+Deploy the generated `demo/dist/` directory to a static host. This repository publishes that build from the `gh-pages` branch. This edition uses React/Vite, hash navigation and local browser storage; it does not support cloud accounts or cross-device sync. See [demo/README.md](demo/README.md).
 
 ### Scripts
 
