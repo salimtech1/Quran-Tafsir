@@ -54,6 +54,7 @@ interface TafsirResponse {
       description: string;
     };
     text: string | null;
+    status: "available" | "missing" | "unavailable";
   };
   educational: {
     label: string;
@@ -293,7 +294,7 @@ export function TafsirInspector({
               Attributed to: <span className="font-medium">{data.tafsir.source.author}</span>
             </p>
 
-            {data.tafsir.text ? (
+            {data.tafsir.status === "available" && data.tafsir.text ? (
               <div
                 dir={data.tafsir.source.language === "ar" ? "rtl" : "ltr"}
                 className={`mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)] ${
@@ -304,11 +305,11 @@ export function TafsirInspector({
               >
                 {data.tafsir.text}
               </div>
-            ) : (
+            ) : data.tafsir.status === "missing" ? (
               <p className="mt-3 text-sm italic text-[var(--text-secondary)]">
-                {data.tafsir.source.name} does not contain a separate standalone entry
-                for {verseKey} (it may be grouped with an adjacent Ayah in the source
-                edition). Try selecting an adjacent Ayah or switching to{" "}
+                The selected digital edition of {data.tafsir.source.name} has no
+                separate entry for {verseKey}. This does not establish that the work
+                contains no commentary on this verse. Try switching to{" "}
                 <button
                   type="button"
                   onClick={() => setSourceSlug("en-al-jalalayn")}
@@ -325,6 +326,12 @@ export function TafsirInspector({
                   Al-Mukhtasar
                 </button>
                 .
+              </p>
+            ) : (
+              <p role="status" className="mt-3 text-sm italic text-[var(--text-secondary)]">
+                Commentary for {verseKey} could not be retrieved or verified from{" "}
+                {data.tafsir.source.name}. Please try again later or select
+                another edition. This is not evidence that the commentary is absent.
               </p>
             )}
           </div>

@@ -1,4 +1,5 @@
 import {CURATED_DAILY_LESSONS,CURATED_TOPICS} from './curated-content';
+import {fetchCommentary} from './tafsir-source';
 import {ASBAB_AL_NUZUL_SLUG,BISMILLAH_ARABIC,TAFSIR_SOURCES,TRANSLATION_EDITIONS,getSurahIntroduction,stripBismillahPrefix,normalizeArabic} from './quran-meta';
 type Any=any;
 const api='https://api.alquran.cloud/v1';
@@ -19,9 +20,13 @@ export async function getSurah(id:number,edition='en.sahih'){
  const ayahs=arabic.ayahs.map((a:Any,i:number)=>verseShape(a,english.ayahs[i],translit.ayahs[i],surah,alt?.ayahs[i]??english.ayahs[i]));
  return {surah,ayahs,bismillah:id!==1&&id!==9?BISMILLAH_ARABIC:null,edition:meta}
 }
-export async function getVerse(key:string,edition='en.sahih'){const [sid,aid]=key.split(':').map(Number);if(!Number.isInteger(sid)||!Number.isInteger(aid)||sid<1||sid>114||aid<1)return null;try{
+export async function getVerse(key:string,edition='en.sahih'){const match=/^(\d{1,3}):(\d{1,3})$/.exec(key);if(!match)return null;const sid=Number(match[1]),aid=Number(match[2]);if(sid<1||sid>114||aid<1)return null;try{
  const meta=TRANSLATION_EDITIONS.find(e=>e.id===edition)??TRANSLATION_EDITIONS[0];const eds=await request('/ayah/'+sid+':'+aid+'/editions/quran-uthmani,en.sahih,en.transliteration'+(meta.id==='en.sahih'?'':','+encodeURIComponent(meta.id)));
- const s=metadata(eds[0].surah);return {...verseShape(eds[0],eds[1],eds[2],s,eds[3]??eds[1]),translator:meta.translator,languageLabel:meta.languageLabel,surah:s};}catch{return null}}
+ // Match edition and requested ayah explicitly; do not associate by array position.
+ const find=(id:string)=>Array.isArray(eds)?eds.find((v:Any)=>v?.edition?.identifier===id&&v?.surah?.number===sid&&v?.numberInSurah===aid&&typeof v.text==='string'&&v.text.trim()):null;
+ const ar=find('quran-uthmani'),en=find('en.sahih'),tr=find('en.transliteration'),translation=find(meta.id);
+ if(!ar||!en||!tr||!translation)return null;
+ const s=metadata(ar.surah);return {...verseShape(ar,en,tr,s,translation),translator:meta.translator,languageLabel:meta.languageLabel,surah:s};}catch{return null}}
 export const topics=CURATED_TOPICS.map((t,i)=>({id:i+1,...t,verseCount:t.verses.length,displayOrder:i+1}));
 export function todayIndex(){const now=new Date(),start=Date.UTC(now.getUTCFullYear(),0,0);return ((Math.floor((Date.now()-start)/864e5)-1)%CURATED_DAILY_LESSONS.length)+1}
 export async function getLessons(){const today=todayIndex();return Promise.all(CURATED_DAILY_LESSONS.map(async(l,i)=>({...l,id:i+1,isToday:l.dayIndex===today,verse:await getVerse(l.verseKey)})))}
@@ -31,8 +36,16 @@ const init=()=>({profile:{id:1,username:'Local reader',email:null,preferredLangu
 export function readLocal():Any{try{return {...init(),...JSON.parse(localStorage.getItem(local)||'{}')}}catch{return init()}}
 function saveLocal(data:Any){localStorage.setItem(local,JSON.stringify(data))}
 function response(j:Any,status=200){return new Response(JSON.stringify(j),{status,headers:{'Content-Type':'application/json'}})}
-async function commentary(slug:string,s:number,a:number){const r=await fetch('https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/'+encodeURIComponent(slug)+'/'+s+'/'+a+'.json',{signal:AbortSignal.timeout(15000)});if(r.status===404)return {text:null,unavailable:false};if(!r.ok)throw Error('Commentary source unavailable');const j=await r.json();return {text:typeof j.text==='string'?j.text:null,unavailable:false}}
-async function tafsir(p:URLSearchParams){const key=p.get('verse')||'1:1';const source=TAFSIR_SOURCES.find(t=>t.slug===p.get('source'))??TAFSIR_SOURCES[0];const v=await getVerse(key,p.get('edition')||'en.sahih');if(!v)return response({error:'Could not load verse '+key+'. Please check the reference or try again.'},404);const safe=(promise:Promise<Any>)=>promise.catch(()=>({text:null,unavailable:true}));const [t,c]=await Promise.all([safe(commentary(source.slug,v.surahId,v.numberInSurah)),safe(commentary(ASBAB_AL_NUZUL_SLUG,v.surahId,v.numberInSurah))]);const relevant=topics.flatMap(t=>t.verses).filter((x:Any)=>x.verseKey===key);const lessons=CURATED_DAILY_LESSONS.filter(x=>x.verseKey===key);return response({verse:v,surah:v.surah,context:{hasHistoricalReport:!!c.text,source:"Asbab al-Nuzul by Imam 'Ali ibn Ahmad al-Wahidi (d. 468 AH)",text:c.text,note:c.unavailable?'The historical-report source could not be reached. No conclusion about availability can be drawn.':c.text?'Historical revelation report from Al-Wahidi.':'No report was returned by this edition. Absence here does not establish that no report exists.'},tafsir:{source,text:t.text,availableSources:TAFSIR_SOURCES},educational:{label:'Educational Synthesis & Practical Guidance (Distinct from Classical Tafsir)',keyLessons:[...new Set([...relevant.map(x=>x.keyLesson),...lessons.map(x=>x.keyLesson)])],practicalApplications:[...new Set([...relevant.map(x=>x.practicalApplication),...lessons.map(x=>x.practicalExample)])],reflectionQuestion:lessons[0]?.reflectionQuestion??null,relatedVerseKeys:[...new Set(relevant.flatMap(x=>x.relatedVerseKeys))]}})}
+async function tafsir(p:URLSearchParams){
+ const key=p.get('verse')||'1:1';
+ const source=TAFSIR_SOURCES.find(t=>t.slug===p.get('source'))??TAFSIR_SOURCES[0];
+ const v=await getVerse(key,p.get('edition')||'en.sahih');
+ if(!v)return response({error:'Could not load or verify verse '+key+'. Please check the reference or try again.'},404);
+ const [t,c]=await Promise.all([fetchCommentary(source.slug,v.surahId,v.numberInSurah),fetchCommentary(ASBAB_AL_NUZUL_SLUG,v.surahId,v.numberInSurah)]);
+ const relevant=topics.flatMap(t=>t.verses).filter((x:Any)=>x.verseKey===v.verseKey);
+ const lessons=CURATED_DAILY_LESSONS.filter(x=>x.verseKey===v.verseKey);
+ return response({verse:v,surah:v.surah,context:{hasHistoricalReport:c.status==='available',source:"Asbab al-Nuzul by Imam 'Ali ibn Ahmad al-Wahidi (d. 468 AH)",text:c.text,note:c.status==='unavailable'?'The historical-report source could not be retrieved or verified. Please try again later.':c.status==='available'?'Historical revelation report from Al-Wahidi.':'No report was returned by this edition. Absence here does not establish that no report exists.'},tafsir:{source,text:t.text,status:t.status,availableSources:TAFSIR_SOURCES},educational:{label:'Educational Synthesis & Practical Guidance (Distinct from Classical Tafsir)',keyLessons:[...new Set([...relevant.map(x=>x.keyLesson),...lessons.map(x=>x.keyLesson)])],practicalApplications:[...new Set([...relevant.map(x=>x.practicalApplication),...lessons.map(x=>x.practicalExample)])],reflectionQuestion:lessons[0]?.reflectionQuestion??null,relatedVerseKeys:[...new Set(relevant.flatMap(x=>x.relatedVerseKeys))]}});
+}
 async function search(p:URLSearchParams){const q=(p.get('q')||'').trim(),type=p.get('type')||'all';if(!q)return response({query:q,surahs:[],topics:[],ayahs:[]});let lower=q.toLowerCase();const include=(...types:string[])=>type==='all'||types.includes(type);const list=include('surah')?(await getSurahs()).filter((s:Any)=>String(s.id)===q||[s.nameArabic,s.nameEnglish,s.nameTranslation].some(x=>x.toLowerCase().includes(lower))).slice(0,12):[];const topicList=include('topic')?topics.filter(t=>[t.title,t.summary,t.titleArabic].some(x=>x.toLowerCase().includes(lower))).slice(0,8):[];let matches:Any[]=[];const ref=q.match(/^(\d{1,3})\s*[:\-/\s]\s*(\d{1,3})$/);if(ref&&include('reference')){const v=await getVerse(Number(ref[1])+':'+Number(ref[2]));if(v)matches=[v]}else if(q.length>=2&&include('arabic','translation')){
  const ar=/[\u0600-\u06ff]/.test(q);try{const found=await request('/search/'+encodeURIComponent(q)+'/all/'+(ar?'quran-simple':'en.sahih'));matches=(await Promise.all((found.matches||[]).slice(0,12).map((m:Any)=>getVerse(m.surah.number+':'+m.numberInSurah)))).filter(Boolean)}catch{}
 }return response({query:q,surahs:list,topics:topicList,ayahs:matches})}
